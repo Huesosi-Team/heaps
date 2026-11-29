@@ -224,8 +224,14 @@ class Camera {
 				matC = scaleY * -sr;
 				matD = scaleY * cr;
 			}
-			absX = Math.round(-(x * matA + y * matC) + (scene.width * anchorX * viewW) + scene.width * viewX);
-			absY = Math.round(-(x * matB + y * matD) + (scene.height * anchorY * viewH) + scene.height * viewY);
+
+			final vw = scene.width * viewW;
+			final vh = scene.height * viewH;
+			final centerOffsetX = vw * 0.5 * (1.0 - scaleX);
+			final centerOffsetY = vh * 0.5 * (1.0 - scaleY);
+
+			absX = -(x * matA + y * matC) + centerOffsetX + scene.width * viewX;
+			absY = -(x * matB + y * matD) + centerOffsetY + scene.height * viewY;
 			invDet = 1 / (matA * matD - matB * matC);
 			posChanged = false;
 		}
