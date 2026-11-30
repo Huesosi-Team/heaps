@@ -261,7 +261,7 @@ class Manager {
 
 			var next = c.next; // save next, since we might release this channel
 			while (c.position >= c.duration) {
-				c.position -= c.duration;
+				c.position = c.loopStart + (c.position - c.duration)
 				c.onEnd();
 
 				// if we have released the next channel, let's stop here
@@ -343,7 +343,7 @@ class Manager {
 					c.position = 0;
 					releaseSource(s);
 				} else if (c.loop) {
-					c.position = 0;
+					c.position = c.loopStart;
 					releaseSource(s);
 				} else {
 					releaseChannel(c);
@@ -382,7 +382,7 @@ class Manager {
 						c.queue.shift();
 				} else if (c.loop) {
 					// requeue last played sound
-					queueBuffer(s, b.sound, 0);
+					queueBuffer(s, b.sound, Math.floor(c.loopStart * targetRate));
 				}
 			}
 		}

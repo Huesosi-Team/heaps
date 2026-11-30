@@ -15,6 +15,7 @@ class Channel extends ChannelBase {
 	public var channelGroup(default, null) : ChannelGroup;
 
 	public var position(default, set) = 0.0;
+	public var loopStart(default, set) = 0.0;
 	public var pause(default, set) = false;
 	public var loop = false;
 	public var allowVirtual = true;
@@ -37,6 +38,12 @@ class Channel extends ChannelBase {
 		or when a sound which is streamed loops.
 	**/
 	public dynamic function onEnd() {
+	}
+
+	function set_loopStart(v : Float) {
+		if (v > duration) loopStart = duration;
+		else if (v < 0) v = 0;
+		return loopStart = v;
 	}
 
 	function set_position(v : Float) {
