@@ -261,7 +261,7 @@ class Manager {
 
 			var next = c.next; // save next, since we might release this channel
 			while (c.position >= c.duration) {
-				c.position = c.loopStart + (c.position - c.duration);
+				c.position = (c.loop && c.queue.length == 0 ? c.loopStart : 0) + (c.position - c.duration);
 				c.onEnd();
 
 				// if we have released the next channel, let's stop here
@@ -328,7 +328,7 @@ class Manager {
 					c.position        = c.duration;
 					c.positionChanged = false;
 					c.onEnd();
-					s.start = 0;
+					s.start = (c.loop && c.queue.length == 0) ? Math.floor(c.loopStart * targetRate) : 0;
 				}
 			}
 
