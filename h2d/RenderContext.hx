@@ -95,9 +95,9 @@ class RenderContext extends h3d.impl.RenderContext {
 	var pass : h3d.mat.Pass;
 	var currentShaders : hxsl.ShaderList;
 	var baseShaderList : hxsl.ShaderList;
-	var blendShader:h3d.shader.BackdropBlend;
-	var blendList:hxsl.ShaderList;
-	var backdrop:h3d.mat.Texture;
+	var blendShader : h3d.shader.BackdropBlend;
+	var blendList : hxsl.ShaderList;
+	var backdrop : h3d.mat.Texture;
 	var needInitShaders : Bool;
 	var currentObj : Drawable;
 	var stride : Int;
