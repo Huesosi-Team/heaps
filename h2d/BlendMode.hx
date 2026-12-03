@@ -64,4 +64,8 @@ enum BlendMode {
 		`Out = (1 - Dst) * Src + (1 - SrcA) * Dst`
 	**/
 	Invert;
+	/**
+		`Out = MIN( 1, Dst / (1 - Src) )`
+	**/
+	ColorDodge;
 }

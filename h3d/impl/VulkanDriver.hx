@@ -3520,6 +3520,8 @@ class VulkanDriver extends h3d.impl.Driver {
 		return true;
 	}
 
+	override function copyBackBuffer(to:h3d.mat.Texture):Bool return copyTexture(backBuffer, to);
+
 	// ---- EVENTS & QUERIES
 
 	override function beginEvent( name : String ) {

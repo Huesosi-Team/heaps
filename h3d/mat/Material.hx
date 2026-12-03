@@ -136,7 +136,7 @@ class Material extends BaseMaterial {
 			case None:
 				mainPass.depthWrite = true;
 				mainPass.setPassName("default");
-			case Alpha:
+			case Alpha, ColorDodge:
 				mainPass.depthWrite = true;
 				mainPass.setPassName("alpha");
 			case Add, AlphaAdd, SoftAdd, Multiply, AlphaMultiply, Erase, EraseAlpha, Invert, Screen, Sub, Max, Min:

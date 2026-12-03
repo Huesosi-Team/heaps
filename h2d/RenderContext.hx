@@ -95,6 +95,9 @@ class RenderContext extends h3d.impl.RenderContext {
 	var pass : h3d.mat.Pass;
 	var currentShaders : hxsl.ShaderList;
 	var baseShaderList : hxsl.ShaderList;
+	var blendShader:h3d.shader.BackdropBlend;
+	var blendList:hxsl.ShaderList;
+	var backdrop:h3d.mat.Texture;
 	var needInitShaders : Bool;
 	var currentObj : Drawable;
 	var stride : Int;
@@ -145,6 +148,8 @@ class RenderContext extends h3d.impl.RenderContext {
 		baseShader.setPriority(100);
 		baseShader.zValue = 0.;
 		baseShaderList = new hxsl.ShaderList(baseShader);
+		blendShader = new h3d.shader.BackdropBlend();
+		blendList = new hxsl.ShaderList(blendShader);
 		targetsStack = [];
 		targetsStackIndex = 0;
 		cameraStack = [];
@@ -604,12 +609,33 @@ class RenderContext extends h3d.impl.RenderContext {
 		texture = null;
 	}
 
+	function backdropMode(b:h2d.BlendMode):Int {
+		return switch(b) {
+			case ColorDodge: 0;
+			default: -1;
+		}
+	}
+
 	/**
 		<span class="label">Internal usage</span>
 
 		Should be called before performing a new draw call in order to sync shader data and other parameters.
 	**/
 	public function beforeDraw() {
+		var mode = backdropMode(currentObj.blendMode);
+		if (mode >= 0) {
+			var target = engine.getCurrentTarget();
+			var w = target == null ? engine.width : target.width;
+			var h = target == null ? engine.height : target.height;
+			if (backdrop == null || backdrop.width != w || backdrop.height != h || (target != null && backdrop.format != target.format)) {
+				if (backdrop != null) backdrop.dispose();
+				backdrop = new h3d.mat.Texture(w, h, [Target], target == null ? null : target.format);
+			}
+			if (target == null) engine.driver.copyBackBuffer(backdrop);
+			else engine.driver.copyTexture(target, backdrop);
+			blendShader.backdrop = backdrop;
+			blendShader.mode = mode;
+		}
 		if( texture == null ) texture = h3d.mat.Texture.fromColor(0xFF00FF);
 		baseShader.texture = texture;
 		texture.filter = (currentObj.smooth == null ? defaultSmooth : (currentObj.smooth:Bool)) ? Linear : Nearest;
@@ -779,7 +805,12 @@ class RenderContext extends h3d.impl.RenderContext {
 		if( hasBuffering() && currentObj != null && (texture != this.texture || stride != this.stride || obj.blendMode != currentObj.blendMode || obj.filter != currentObj.filter || obj.smooth != currentObj.smooth) )
     		flush();
 		var shaderChanged = needInitShaders, paramsChanged = false;
-		var objShaders = obj.shaders;
+		var shaders = obj.shaders;
+		if (backdropMode(obj.blendMode) >= 0) {
+			blendList.next = shaders;
+			shaders = blendList;
+		}
+		var objShaders = shaders;
 		var curShaders = currentShaders.next;
 		while( objShaders != null && curShaders != null ) {
 			var s = objShaders.s;
@@ -801,13 +832,13 @@ class RenderContext extends h3d.impl.RenderContext {
 			baseShader.isRelative = isRelative;
 			baseShader.killAlpha = killAlpha;
 			baseShader.updateConstants(globals);
-			baseShaderList.next = obj.shaders;
+			baseShaderList.next = shaders;
 			initShaders(baseShaderList);
 		} else if( paramsChanged ) {
 			flush();
 			if( currentShaders != baseShaderList ) throw "!";
 			// the next flush will fetch their params
-			currentShaders.next = obj.shaders;
+			currentShaders.next = shaders;
 		}
 
 		this.texture = texture;
