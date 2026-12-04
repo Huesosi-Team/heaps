@@ -120,7 +120,7 @@ class VkFrame {
 	public var asyncReads : Array<AsyncRead> = [];
 	public var bindlessSet : DescriptorSet;
 	public var bindlessDirty : Array<Int> = [];
-	public var texHandlesToRelease : Array<h3d.mat.TextureHandle> = [];
+	public var texHandlesToRelease : Array<Int> = [];
 	public var bufHandlesToRelease : Array<h3d.BufferHandle> = [];
 	public function new() {
 	}
@@ -998,11 +998,8 @@ class VulkanDriver extends h3d.impl.Driver {
 	}
 
 	function beginBindlessFrame() {
-		for( h in frame.texHandlesToRelease )
-			if( h.handle != -1 && h.texture.t == null ) {
-				bindlessTextures.release(h.handle.low);
-				h.handle = -1;
-			}
+		for( index in frame.texHandlesToRelease )
+			bindlessTextures.release(index);
 		frame.texHandlesToRelease = [];
 		for( h in frame.bufHandlesToRelease ) {
 			bindlessBuffers.release(h.handle);
@@ -1084,14 +1081,16 @@ class VulkanDriver extends h3d.impl.Driver {
 	function releaseTextureHandles( t : h3d.mat.Texture ) {
 		var handles = textureHandles.get(t);
 		if( handles == null || t.realloc != null || frame == null ) return;
-		for( h in handles )
-			frame.texHandlesToRelease.push(h);
+		for( h in handles ) {
+			frame.texHandlesToRelease.push(h.handle.low);
+			h.handle = -1;
+		}
 		textureHandles.remove(t);
 	}
 
 	function selectTextureHandle( h : h3d.mat.TextureHandle ) {
 		if( h.handle == -1 )
-			throw "Handle is invalid";
+			throw 'Handle of disposed texture ${h.texture} ${h.texture.format} is still in use';
 		var t = h.texture;
 		if( t.t == null && t.realloc != null ) {
 			var s = currentShader;
@@ -2303,7 +2302,7 @@ class VulkanDriver extends h3d.impl.Driver {
 		return regs;
 	}
 
-	function compileShader( shader : hxsl.RuntimeShader ) : CompiledShader {
+	function compileShader( shader : hxsl.RuntimeShader, pipelines = true ) : CompiledShader {
 		#if heaps_mt_hxsl_cache
 		compileMutex.acquire();
 		var c = compiledShaders.get(shader.id);
@@ -2327,7 +2326,7 @@ class VulkanDriver extends h3d.impl.Driver {
 		var created = true;
 		var c = createCompiledShader(shader, code);
 		#end
-		if( created && psoConfigCache != null && !c.isCompute )
+		if( created && pipelines && psoConfigCache != null && !c.isCompute )
 			resolvePSOConfig(c);
 		return c;
 	}
@@ -2447,8 +2446,24 @@ class VulkanDriver extends h3d.impl.Driver {
 		return c;
 	}
 
-	override function warmupShader( shader : hxsl.RuntimeShader ) {
-		compileShader(shader);
+	override function warmupShader( shader : hxsl.RuntimeShader, compile = true, pipelines = true ) {
+		if( compile ) {
+			compileShader(shader, pipelines);
+			return;
+		}
+		if( !pipelines )
+			return;
+		#if heaps_mt_hxsl_cache
+		compileMutex.acquire();
+		var c = compiledShaders.get(shader.id);
+		compileMutex.release();
+		#else
+		var c = compiledShaders.get(shader.id);
+		#end
+		if( c == null )
+			compileShader(shader);
+		else if( psoConfigCache != null && !c.isCompute )
+			resolvePSOConfig(c);
 	}
 
 	override function selectShader( shader : hxsl.RuntimeShader ) {
