@@ -612,6 +612,10 @@ class RenderContext extends h3d.impl.RenderContext {
 	function backdropMode( b : h2d.BlendMode ) : Int {
 		return switch ( b ) {
 			case ColorDodge: 0;
+			case SoftLight: 1;
+			case Overlay: 2;
+			case HardLight: 3;
+			case ColorBurn: 4;
 			default: -1;
 		}
 	}
@@ -634,7 +638,6 @@ class RenderContext extends h3d.impl.RenderContext {
 			if ( target == null ) engine.driver.copyBackBuffer(backdrop);
 			else engine.driver.copyTexture(target, backdrop);
 			blendShader.backdrop = backdrop;
-			blendShader.mode = mode;
 		}
 		if( texture == null ) texture = h3d.mat.Texture.fromColor(0xFF00FF);
 		baseShader.texture = texture;
@@ -806,7 +809,9 @@ class RenderContext extends h3d.impl.RenderContext {
     		flush();
 		var shaderChanged = needInitShaders, paramsChanged = false;
 		var shaders = obj.shaders;
-		if (backdropMode(obj.blendMode) >= 0) {
+		var mode = backdropMode(obj.blendMode);
+		if (mode >= 0) {
+			blendShader.mode = mode;
 			blendList.next = shaders;
 			shaders = blendList;
 		}

@@ -144,7 +144,7 @@ class Pass {
 		case Invert: // Out = (1 - Dst) * Src + (1 - SrcA) * Dst
 			blend(OneMinusDstColor, OneMinusSrcAlpha);
 			blendAlphaSrc = One;
-		case ColorDodge:
+		case ColorDodge, SoftLight, Overlay, HardLight, ColorBurn:
 			blend(SrcAlpha, OneMinusSrcAlpha);
 			blendAlphaSrc = One;
 		}

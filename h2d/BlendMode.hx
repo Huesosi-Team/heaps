@@ -68,4 +68,21 @@ enum BlendMode {
 		`Out = MIN( 1, Dst / (1 - Src) )`
 	**/
 	ColorDodge;
+	/**
+		`Out = Src <= 0.5 ? Dst - (1 - 2 * Src) * Dst * (1 - Dst) : Dst + (2 * Src - 1) * (D - Dst)`
+		where `D = Dst <= 0.25 ? ((16 * Dst - 12) * Dst + 4) * Dst : SQRT( Dst )`
+	**/
+	SoftLight;
+	/**
+		`Out = Dst <= 0.5 ? 2 * Src * Dst : 1 - 2 * (1 - Src) * (1 - Dst)`
+	**/
+	Overlay;
+	/**
+		`Out = Src <= 0.5 ? 2 * Src * Dst : 1 - 2 * (1 - Src) * (1 - Dst)`
+	**/
+	HardLight;
+	/**
+		`Out = 1 - MIN( 1, (1 - Dst) / Src )`
+	**/
+	ColorBurn;
 }
