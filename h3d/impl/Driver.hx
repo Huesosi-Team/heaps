@@ -459,4 +459,12 @@ class Driver {
 	public function copyBackBuffer( to : h3d.mat.Texture ) : Bool {
 		return false;
 	}
+
+	public function copyTextureRegion( from : h3d.mat.Texture, to : h3d.mat.Texture, x : Int, y : Int, width : Int, height : Int ) : Bool {
+		return copyTexture(from, to);
+	}
+
+	public function copyBackBufferRegion( to : h3d.mat.Texture, x : Int, y : Int, width : Int, height : Int ) : Bool {
+		return copyBackBuffer(to);
+	}
 }

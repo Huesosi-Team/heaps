@@ -3494,6 +3494,16 @@ class VulkanDriver extends h3d.impl.Driver {
 	}
 
 	override function copyTexture( from : h3d.mat.Texture, to : h3d.mat.Texture ) {
+		return copyImageRegion(from, to, 0, 0, -1, -1);
+	}
+
+	override function copyTextureRegion( from : h3d.mat.Texture, to : h3d.mat.Texture, x : Int, y : Int, width : Int, height : Int ) {
+		if( x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > to.width || y + height > to.height || to.residentMip != 0 )
+			return false;
+		return copyImageRegion(from, to, x, y, width, height);
+	}
+
+	function copyImageRegion( from : h3d.mat.Texture, to : h3d.mat.Texture, x : Int, y : Int, width : Int, height : Int ) {
 		if( from.t == null || from.format != to.format || from.width != to.width || from.height != to.height || from.layerCount != to.layerCount || from.mipLevels != to.mipLevels || from.residentMip != to.residentMip )
 			return false;
 		if( to.t == null ) {
@@ -3515,7 +3525,8 @@ class VulkanDriver extends h3d.impl.Driver {
 		c.dstImage = to.t.handle;
 		var r = c.pRegions[0];
 		var rmip = to.residentMip;
-		for( mip in 0...to.mipLevels - rmip ) {
+		var region = width > 0;
+		for( mip in 0...(region ? 1 : to.mipLevels - rmip) ) {
 			inline function sz( v : Int ) { v >>= mip + rmip; return v < 1 ? 1 : v; }
 			var s = r.srcSubresource;
 			s.aspectMask = from.t.isDepth ? from.t.aspect : ImageAspect.COLOR;
@@ -3527,8 +3538,17 @@ class VulkanDriver extends h3d.impl.Driver {
 			d.mipLevel = mip;
 			d.baseArrayLayer = 0;
 			d.layerCount = layers;
-			r.extent.set(sz(to.width), sz(to.height), is3D ? sz(to.layerCount) : 1);
+			if( region ) {
+				r.srcOffset.set(x, y, 0);
+				r.dstOffset.set(x, y, 0);
+				r.extent.set(width, height, 1);
+			} else
+				r.extent.set(sz(to.width), sz(to.height), is3D ? sz(to.layerCount) : 1);
 			Vk.cmdCopyImage2(cmd, c);
+		}
+		if( region ) {
+			r.srcOffset.set(0, 0, 0);
+			r.dstOffset.set(0, 0, 0);
 		}
 		to.flags.set(WasCleared);
 		restoreTargets();
@@ -3536,6 +3556,8 @@ class VulkanDriver extends h3d.impl.Driver {
 	}
 
 	override function copyBackBuffer(to:h3d.mat.Texture):Bool return copyTexture(backBuffer, to);
+
+	override function copyBackBufferRegion(to:h3d.mat.Texture, x:Int, y:Int, width:Int, height:Int):Bool return copyTextureRegion(backBuffer, to, x, y, width, height);
 
 	// ---- EVENTS & QUERIES
 

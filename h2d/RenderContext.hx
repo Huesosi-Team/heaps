@@ -102,6 +102,11 @@ class RenderContext extends h3d.impl.RenderContext {
 	var invertShader : h3d.shader.InvertMask;
 	var invertList : hxsl.ShaderList;
 	var backdrop : h3d.mat.Texture;
+	var backdropRect = false;
+	var backdropMinX = 0.;
+	var backdropMinY = 0.;
+	var backdropMaxX = 0.;
+	var backdropMaxY = 0.;
 	var needInitShaders : Bool;
 	var currentObj : Drawable;
 	var stride : Int;
@@ -647,10 +652,26 @@ class RenderContext extends h3d.impl.RenderContext {
 				if ( backdrop != null ) backdrop.dispose();
 				backdrop = new h3d.mat.Texture(w, h, [Target], target == null ? null : target.format);
 			}
-			if ( target == null ) engine.driver.copyBackBuffer(backdrop);
-			else engine.driver.copyTexture(target, backdrop);
+			var copied = false;
+			if ( backdropRect ) {
+				var k = target == null ? targetFlipY : 1;
+				var ya = (1 + k * backdropMinY) * 0.5 * h;
+				var yb = (1 + k * backdropMaxY) * 0.5 * h;
+				var x1 = hxd.Math.imax(Math.floor((backdropMinX + 1) * 0.5 * w) - 1, 0);
+				var x2 = hxd.Math.imin(Math.ceil((backdropMaxX + 1) * 0.5 * w) + 1, w);
+				var y1 = hxd.Math.imax(Math.floor(Math.min(ya, yb)) - 1, 0);
+				var y2 = hxd.Math.imin(Math.ceil(Math.max(ya, yb)) + 1, h);
+				if ( x2 <= x1 || y2 <= y1 ) copied = true;
+				else if ( target == null ) copied = engine.driver.copyBackBufferRegion(backdrop, x1, y1, x2 - x1, y2 - y1);
+				else copied = engine.driver.copyTextureRegion(target, backdrop, x1, y1, x2 - x1, y2 - y1);
+			}
+			if ( !copied ) {
+				if ( target == null ) engine.driver.copyBackBuffer(backdrop);
+				else engine.driver.copyTexture(target, backdrop);
+			}
 			blendShader.backdrop = backdrop;
 		}
+		backdropRect = false;
 		if( texture == null ) texture = h3d.mat.Texture.fromColor(0xFF00FF);
 		baseShader.texture = texture;
 		texture.filter = (currentObj.smooth == null ? defaultSmooth : (currentObj.smooth:Bool)) ? Linear : Nearest;
@@ -799,6 +820,26 @@ class RenderContext extends h3d.impl.RenderContext {
 		baseShader.absoluteMatrixA.set(tile.width * obj.matA, tile.height * obj.matC, obj.absX + tile.dx * obj.matA + tile.dy * obj.matC);
 		baseShader.absoluteMatrixB.set(tile.width * obj.matB, tile.height * obj.matD, obj.absY + tile.dx * obj.matB + tile.dy * obj.matD);
 		baseShader.uvPos.set(tile.u, tile.v, tile.u2 - tile.u, tile.v2 - tile.v);
+		if( backdropMode(obj.blendMode) >= 0 ) {
+			var xMin = 1e20, yMin = 1e20, xMax = -1e20, yMax = -1e20;
+			inline function corner(x:Float, y:Float) {
+				var px = absX + (x + tile.dx) * matA + (y + tile.dy) * matC;
+				var py = absY + (x + tile.dx) * matB + (y + tile.dy) * matD;
+				if( px < xMin ) xMin = px;
+				if( px > xMax ) xMax = px;
+				if( py < yMin ) yMin = py;
+				if( py > yMax ) yMax = py;
+			}
+			corner(0, 0);
+			corner(tile.width, 0);
+			corner(0, tile.height);
+			corner(tile.width, tile.height);
+			backdropRect = true;
+			backdropMinX = xMin;
+			backdropMinY = yMin;
+			backdropMaxX = xMax;
+			backdropMaxY = yMax;
+		}
 		beforeDraw();
 		if( fixedBuffer == null || fixedBuffer.isDisposed() ) {
 			fixedBuffer = new h3d.Buffer(4, hxd.BufferFormat.H2D);
