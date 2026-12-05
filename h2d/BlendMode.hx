@@ -93,4 +93,12 @@ enum BlendMode {
 		`Out = 1 - ABS( 1 - Dst - Src )`
 	**/
 	Negation;
+	/**
+		`Out = MAX( Src, Dst )`, blended by `SrcA`
+	**/
+	Lighten;
+	/**
+		`Out = MIN( Src, Dst )`, blended by `SrcA`
+	**/
+	Darken;
 }

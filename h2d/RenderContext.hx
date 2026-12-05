@@ -622,6 +622,8 @@ class RenderContext extends h3d.impl.RenderContext {
 			case ColorBurn: 4;
 			case Difference: 5;
 			case Negation: 6;
+			case Lighten: 7;
+			case Darken: 8;
 			default: -1;
 		}
 	}

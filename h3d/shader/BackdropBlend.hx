@@ -28,6 +28,8 @@ class BackdropBlend extends hxsl.Shader {
 			else if(mode == 4) pixelColor.rgb = 1.0 - min((1.0 - dst) / max(pixelColor.rgb, vec3(0.0001)), vec3(1.0));
 			else if(mode == 5) pixelColor.rgb = abs(dst - pixelColor.rgb);
 			else if(mode == 6) pixelColor.rgb = 1.0 - abs(1.0 - dst - pixelColor.rgb);
+			else if(mode == 7) pixelColor.rgb = max(dst, pixelColor.rgb);
+			else if(mode == 8) pixelColor.rgb = min(dst, pixelColor.rgb);
 		}
 	};
 
