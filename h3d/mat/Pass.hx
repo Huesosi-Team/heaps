@@ -118,8 +118,8 @@ class Pass {
 		case SoftAdd: // Out = (1 - Dst) * Src + 1 * Dst
 			blend(OneMinusDstColor, One);
 			blendAlphaSrc = One;
-		case Multiply: // Out = Dst * Src + 0 * Dst
-			blend(DstColor, Zero);
+		case Multiply: // Out = Dst * Src + (1 - SrcA) * Dst
+			blend(DstColor, OneMinusSrcAlpha);
 			blendAlphaSrc = One;
 		case AlphaMultiply: // Out = Dst * Src + (1 - SrcA) * Dst
 			blend(DstColor, OneMinusSrcAlpha);
@@ -144,7 +144,7 @@ class Pass {
 		case Invert: // Out = (1 - Dst) * Src + (1 - SrcA) * Dst
 			blend(OneMinusDstColor, OneMinusSrcAlpha);
 			blendAlphaSrc = One;
-		case ColorDodge, SoftLight, Overlay, HardLight, ColorBurn:
+		case ColorDodge, SoftLight, Overlay, HardLight, ColorBurn, Difference, Negation:
 			blend(SrcAlpha, OneMinusSrcAlpha);
 			blendAlphaSrc = One;
 		}

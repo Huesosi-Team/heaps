@@ -97,6 +97,8 @@ class RenderContext extends h3d.impl.RenderContext {
 	var baseShaderList : hxsl.ShaderList;
 	var blendShader : h3d.shader.BackdropBlend;
 	var blendList : hxsl.ShaderList;
+	var premultShader : h3d.shader.PremultiplyAlpha;
+	var premultList : hxsl.ShaderList;
 	var backdrop : h3d.mat.Texture;
 	var needInitShaders : Bool;
 	var currentObj : Drawable;
@@ -150,6 +152,8 @@ class RenderContext extends h3d.impl.RenderContext {
 		baseShaderList = new hxsl.ShaderList(baseShader);
 		blendShader = new h3d.shader.BackdropBlend();
 		blendList = new hxsl.ShaderList(blendShader);
+		premultShader = new h3d.shader.PremultiplyAlpha();
+		premultList = new hxsl.ShaderList(premultShader);
 		targetsStack = [];
 		targetsStackIndex = 0;
 		cameraStack = [];
@@ -616,6 +620,8 @@ class RenderContext extends h3d.impl.RenderContext {
 			case Overlay: 2;
 			case HardLight: 3;
 			case ColorBurn: 4;
+			case Difference: 5;
+			case Negation: 6;
 			default: -1;
 		}
 	}
@@ -810,10 +816,17 @@ class RenderContext extends h3d.impl.RenderContext {
 		var shaderChanged = needInitShaders, paramsChanged = false;
 		var shaders = obj.shaders;
 		var mode = backdropMode(obj.blendMode);
-		if (mode >= 0) {
-			blendShader.mode = mode;
-			blendList.next = shaders;
-			shaders = blendList;
+		var extra = mode >= 0 ? blendList : (inFilterBlend == null && (obj.blendMode == Multiply || obj.blendMode == Screen)) ? premultList : null;
+		if (extra != null) {
+			if (extra.next != shaders) {
+				if (currentShaders.next == extra) {
+					flush();
+					shaderChanged = true;
+				}
+				extra.next = shaders;
+			}
+			if (mode >= 0) blendShader.mode = mode;
+			shaders = extra;
 		}
 		var objShaders = shaders;
 		var curShaders = currentShaders.next;

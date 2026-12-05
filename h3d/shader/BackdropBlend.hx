@@ -26,6 +26,8 @@ class BackdropBlend extends hxsl.Shader {
 				pixelColor.rgb = mix(2.0 * src * dst, 1.0 - 2.0 * (1.0 - src) * (1.0 - dst), step(vec3(0.5), src));
 			}
 			else if(mode == 4) pixelColor.rgb = 1.0 - min((1.0 - dst) / max(pixelColor.rgb, vec3(0.0001)), vec3(1.0));
+			else if(mode == 5) pixelColor.rgb = abs(dst - pixelColor.rgb);
+			else if(mode == 6) pixelColor.rgb = 1.0 - abs(1.0 - dst - pixelColor.rgb);
 		}
 	};
 

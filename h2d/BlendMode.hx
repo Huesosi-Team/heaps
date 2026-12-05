@@ -25,7 +25,7 @@ enum BlendMode {
 	**/
 	SoftAdd;
 	/**
-		`Out = Dst * Src + 0 * Dst`
+		`Out = Dst * Src * SrcA + (1 - SrcA) * Dst`
 	**/
 	Multiply;
 	/**
@@ -37,7 +37,7 @@ enum BlendMode {
 	**/
 	Erase;
 	/**
-		`Out = 1 * Src + (1 - Srb) * Dst`
+		`Out = SrcA * Src + (1 - SrcA * Src) * Dst`
 	**/
 	Screen;
 	/**
@@ -85,4 +85,12 @@ enum BlendMode {
 		`Out = 1 - MIN( 1, (1 - Dst) / Src )`
 	**/
 	ColorBurn;
+	/**
+		`Out = ABS( Dst - Src )`
+	**/
+	Difference;
+	/**
+		`Out = 1 - ABS( 1 - Dst - Src )`
+	**/
+	Negation;
 }
