@@ -99,6 +99,8 @@ class RenderContext extends h3d.impl.RenderContext {
 	var blendList : hxsl.ShaderList;
 	var premultShader : h3d.shader.PremultiplyAlpha;
 	var premultList : hxsl.ShaderList;
+	var invertShader : h3d.shader.InvertMask;
+	var invertList : hxsl.ShaderList;
 	var backdrop : h3d.mat.Texture;
 	var needInitShaders : Bool;
 	var currentObj : Drawable;
@@ -154,6 +156,8 @@ class RenderContext extends h3d.impl.RenderContext {
 		blendList = new hxsl.ShaderList(blendShader);
 		premultShader = new h3d.shader.PremultiplyAlpha();
 		premultList = new hxsl.ShaderList(premultShader);
+		invertShader = new h3d.shader.InvertMask();
+		invertList = new hxsl.ShaderList(invertShader);
 		targetsStack = [];
 		targetsStackIndex = 0;
 		cameraStack = [];
@@ -818,7 +822,7 @@ class RenderContext extends h3d.impl.RenderContext {
 		var shaderChanged = needInitShaders, paramsChanged = false;
 		var shaders = obj.shaders;
 		var mode = backdropMode(obj.blendMode);
-		var extra = mode >= 0 ? blendList : (inFilterBlend == null && (obj.blendMode == Multiply || obj.blendMode == Screen)) ? premultList : null;
+		var extra = mode >= 0 ? blendList : obj.blendMode == Invert ? invertList : (inFilterBlend == null && (obj.blendMode == Multiply || obj.blendMode == Screen)) ? premultList : null;
 		if (extra != null) {
 			if (extra.next != shaders) {
 				if (currentShaders.next == extra) {

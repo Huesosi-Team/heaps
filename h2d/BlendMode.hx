@@ -61,7 +61,7 @@ enum BlendMode {
 	**/
 	EraseAlpha;
 	/**
-		`Out = (1 - Dst) * Src + (1 - SrcA) * Dst`
+		`Out = (1 - Dst) * SrcA + (1 - SrcA) * Dst`
 	**/
 	Invert;
 	/**
