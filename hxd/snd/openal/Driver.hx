@@ -20,6 +20,8 @@ class Driver implements hxd.snd.Driver {
 	var lastUpdate : Float;
 	var canReopenDevice : Bool;
 	var currentSpecifier : String;
+	var latestSpecifier : String;
+	var watching : Bool;
 
 	public function new() {
 		tmpBytes = haxe.io.Bytes.alloc(4 * 3 * 2);
@@ -43,7 +45,32 @@ class Driver implements hxd.snd.Driver {
 
 		if (AL.getError() != AL.NO_ERROR)
 			throw "could not init openAL Driver";
+
+		#if (hl && hlopenal >= version("1.16.0"))
+		if( canReopenDevice ) {
+			currentSpecifier = latestSpecifier = readDeviceList();
+			watching = true;
+			sys.thread.Thread.create(watchDevices);
+		}
+		#end
 	}
+
+	#if (hl && hlopenal >= version("1.16.0"))
+	function watchDevices() {
+		while( watching ) {
+			Sys.sleep(0.5);
+			if( watching )
+				latestSpecifier = readDeviceList();
+		}
+	}
+
+	static function readDeviceList() : String {
+		hl.Gc.blocking(true);
+		var bytes = ALC.getString(null, ALC.ALL_DEVICES_SPECIFIER);
+		hl.Gc.blocking(false);
+		return bytes == null ? null : @:privateAccess String.fromUTF8(bytes);
+	}
+	#end
 
 	public function hasFeature( f : DriverFeature ) {
 		return switch( f ) {
@@ -202,8 +229,7 @@ class Driver implements hxd.snd.Driver {
 			var alcError = ALC.getError(device);
 			var hasFatalError = alcError == ALC.INVALID_DEVICE;
 
-			var specBytes = ALC.getString(null, ALC.ALL_DEVICES_SPECIFIER);
-			var specifier = specBytes == null ? null : @:privateAccess String.fromUTF8(specBytes);
+			var specifier = latestSpecifier;
 			var deviceChanged = specifier != currentSpecifier;
 
 			if( !isConnected || hasFatalError || deviceChanged ) {
@@ -224,6 +250,7 @@ class Driver implements hxd.snd.Driver {
 	}
 
 	public function dispose() : Void {
+		watching = false;
 		ALC.makeContextCurrent(null);
 		ALC.destroyContext(context);
 		ALC.closeDevice(device);

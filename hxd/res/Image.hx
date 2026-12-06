@@ -234,14 +234,28 @@ class Image extends Resource {
 				inf.width = inf.height = size;
 
 			default:
+				var w = 0;
+				var h = 0;
+				try {
+					if (head == 0x5089) {
+						f.bigEndian = true;
+						f.skip(10);
+						if (f.readInt32() == 0x49484452) {
+							w = f.readInt32();
+							h = f.readInt32();
+						}
+					}
+				} catch (e:haxe.io.Eof) {
+					w = h = 0;
+				}
 				f.close();
 				f = null;
 				#if hl
-				var bytes = getData();
-				var w = 0;
-				var h = 0;
-				if (!format.hl.Native.imgInfo(bytes.getData(), bytes.length, w, h))
-					throw "Unsupported texture format " + entry.path;
+				if (w <= 0 || h <= 0) {
+					var bytes = getData();
+					if (!format.hl.Native.imgInfo(bytes.getData(), bytes.length, w, h))
+						throw "Unsupported texture format " + entry.path;
+				}
 				inf.dataFormat = switch (head) {
 					case 0xD8FF: Jpg;
 					case 0x5089: Png;
