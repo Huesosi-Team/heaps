@@ -41,7 +41,7 @@ class Channel extends ChannelBase {
 	}
 
 	function set_loopStart(v : Float) {
-		if (v > duration) v = duration - 0.015;
+		if (v > duration - 0.015) v = duration - 0.015;
 		if (v < 0) v = 0; //without else JUSTTTT in case the sound is shorter than 0.015 (which i dont think it will ever happenlol)
 		return loopStart = v;
 	}
