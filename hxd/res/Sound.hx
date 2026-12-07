@@ -33,7 +33,11 @@ class Sound extends Resource {
 		var bytes = entry.getBytes();
 		switch( bytes.get(0) ) {
 		case 'R'.code: // RIFF (wav)
+			#if hl
+			try data = new hxd.snd.WavData(bytes) catch( e : Dynamic ) data = new hxd.snd.SdlSoundData(bytes, entry.extension);
+			#else
 			data = new hxd.snd.WavData(bytes);
+			#end
 		case 255, 'I'.code: // MP3 (or ID3)
 			data = new hxd.snd.Mp3Data(bytes);
 		case 'O'.code: // Ogg (vorbis)
@@ -43,6 +47,9 @@ class Sound extends Resource {
 			throw "OGG format requires -lib stb_ogg_sound (for " + entry.path+")";
 			#end
 		default:
+			#if hl
+			data = new hxd.snd.SdlSoundData(bytes, entry.extension);
+			#end
 		}
 		if( data == null )
 			throw "Unsupported sound format " + entry.path;
