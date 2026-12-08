@@ -4,6 +4,18 @@ enum SoundFormat {
 	Wav;
 	Mp3;
 	OggVorbis;
+	Opus;
+	Flac;
+	Aiff;
+	Voc;
+	Au;
+	Shn;
+	Raw;
+	Midi;
+	Speex;
+	Mpeg;
+	WebAudio;
+	Module;
 }
 
 class Sound extends Resource {
@@ -16,10 +28,14 @@ class Sound extends Resource {
 
 	public static function supportedFormat( fmt : SoundFormat ) {
 		return switch( fmt ) {
-		case Wav, Mp3:
+		case Wav, Mp3, OggVorbis, Opus, Flac, WebAudio:
+			#if (hl || js)
 			return true;
-		case OggVorbis:
-			#if (hl || stb_ogg_sound)
+			#else
+			return false;
+			#end
+		case Aiff, Voc, Au, Shn, Raw, Midi, Speex, Mpeg, Module:
+			#if hl
 			return true;
 			#else
 			return false;
@@ -31,29 +47,27 @@ class Sound extends Resource {
 		if( data != null )
 			return data;
 		var bytes = entry.getBytes();
-		switch( bytes.get(0) ) {
-		case 'R'.code: // RIFF (wav)
-			#if hl
-			try data = new hxd.snd.WavData(bytes) catch( e : Dynamic ) data = new hxd.snd.SdlSoundData(bytes, entry.extension);
+		var ext = entry.extension != null ? entry.extension.toLowerCase() : "";
+
+		#if js
+		data = new hxd.snd.WebSoundData(bytes);
+		#elseif hl
+		if( ext == "ogg" || ext == "opus" || (bytes != null && bytes.length >= 4 && bytes.getString(0, 4) == "OggS") ) {
+			#if hlopus
+			if( hxd.snd.OpusData.isOpus(bytes) )
+				data = new hxd.snd.OpusData(bytes);
+			else
+				data = new hxd.snd.SdlSoundData(bytes, entry.extension);
 			#else
-			data = new hxd.snd.WavData(bytes);
-			#end
-		case 255, 'I'.code: // MP3 (or ID3)
-			data = new hxd.snd.Mp3Data(bytes);
-		case 'O'.code: // Ogg (vorbis)
-			#if (hl && hlopus)
-			if( hxd.snd.OpusData.isOpus(bytes) ) data = new hxd.snd.OpusData(bytes) else
-			#end
-			#if (hl || stb_ogg_sound)
-			data = new hxd.snd.OggData(bytes);
-			#else
-			throw "OGG format requires -lib stb_ogg_sound (for " + entry.path+")";
-			#end
-		default:
-			#if hl
 			data = new hxd.snd.SdlSoundData(bytes, entry.extension);
 			#end
+		} else {
+			data = new hxd.snd.SdlSoundData(bytes, entry.extension);
 		}
+		#else
+		throw "Unsupported sound format on this target: " + entry.path;
+		#end
+
 		if( data == null )
 			throw "Unsupported sound format " + entry.path;
 		if ( ENABLE_AUTO_WATCH )

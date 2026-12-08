@@ -16,12 +16,12 @@ class Config {
 		Maps the extension to a given resource class. Example ["wav,mp3,ogg" => "hxd.res.Sound"]
 	**/
 	public static var extensions = [
-		"jpg,png,jpeg,gif,tga,dds,hdr" => "hxd.res.Image",
+		"jpg,png,jpeg,gif,tga,dds,hdr,bmp,webp,tif,tiff,avif,jxl,pcx,pnm,pbm,pgm,ppm,xpm,xcf,lbm,iff,svg,ico,cur,xv" => "hxd.res.Image",
 		"fbx,hmd" => "hxd.res.Model",
 		"ttf" => "hxd.res.Font",
 		"fnt" => "hxd.res.BitmapFont",
 		"bdf" => "hxd.res.BDFFont",
-		"wav,mp3,ogg,opus" => "hxd.res.Sound",
+		"wav,mp3,ogg,opus,flac,fla,aiff,aif,voc,au,shn,raw,mid,midi,spx,mpg,mpeg,aac,m4a,mp4,webm,mod,xm,s3m,it,mtm,669,stm,ult,far,med,amf,dsm,imf,gdm,stx,okt,ams,dbm,dmf,mdl,mt2,ptm,psm,umx" => "hxd.res.Sound",
 		"tmx" => "hxd.res.TiledMap",
 		"atlas" => "hxd.res.Atlas",
 		"grd" => "hxd.res.Gradients",
@@ -90,6 +90,8 @@ class Config {
 			#if !heaps_enable_hl_mp3
 			ignoredExtensions.set("mp3", true);
 			#end
+		case JS:
+			// Web Audio API handles browser-supported formats via WebSoundData
 		default:
 			#if !stb_ogg_sound
 			ignoredExtensions.set("ogg", true);

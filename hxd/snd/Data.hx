@@ -6,6 +6,25 @@ enum SampleFormat {
 	F32;
 }
 
+private class RawSoundData extends Data {
+
+	public var rawData : haxe.io.Bytes;
+
+	public function new( rawData : haxe.io.Bytes, channels : Int, samples : Int, sampleFormat : SampleFormat, samplingRate : Int ) {
+		this.rawData = rawData;
+		this.channels = channels;
+		this.samples = samples;
+		this.sampleFormat = sampleFormat;
+		this.samplingRate = samplingRate;
+	}
+
+	override function decodeBuffer( out : haxe.io.Bytes, outPos : Int, sampleStart : Int, sampleCount : Int ) : Void {
+		var bpp = getBytesPerSample();
+		out.blit(outPos, rawData, sampleStart * bpp, sampleCount * bpp);
+	}
+
+}
+
 class Data {
 
 	public var samples(default, null) : Int;
@@ -54,13 +73,7 @@ class Data {
 		var out = haxe.io.Bytes.alloc(channels * newSamples * formatBytes(format));
 		resampleBuffer(out, 0, data, 0, rate, format, channels, samples);
 
-		var data = new WavData(null);
-		data.channels = channels;
-		data.samples = newSamples;
-		data.sampleFormat = format;
-		data.samplingRate = rate;
-		@:privateAccess data.rawData = out;
-		return data;
+		return new RawSoundData(out, channels, newSamples, format, rate);
 	}
 
 	@:noDebug
