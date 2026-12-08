@@ -41,6 +41,9 @@ class Sound extends Resource {
 		case 255, 'I'.code: // MP3 (or ID3)
 			data = new hxd.snd.Mp3Data(bytes);
 		case 'O'.code: // Ogg (vorbis)
+			#if (hl && hlopus)
+			if( hxd.snd.OpusData.isOpus(bytes) ) data = new hxd.snd.OpusData(bytes) else
+			#end
 			#if (hl || stb_ogg_sound)
 			data = new hxd.snd.OggData(bytes);
 			#else
